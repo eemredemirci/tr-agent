@@ -1,82 +1,86 @@
 # TR-Agent
 
-TR-Agent, Gemini AI destekli bir görev yürütme ve iş akışı yönetim aracıdır. Metin analizi, özetleme ve rapor oluşturma gibi görevleri otomatikleştirmek için tasarlanmıştır.
+TR-Agent, **Gemini** ve **OpenAI** API ile görev çalıştırma, **iş akışı (workflow)** yönetimi ve **genişletilebilir AI araçları** (`~/.tr-agent/tools`) sunan bir Python aracıdır. Metin analizi, özetleme ve çok adımlı görev zincirleri için kullanılır.
 
 ## Özellikler
 
-- ✨ Sıralı görev yürütme
-- 🤖 Gemini AI entegrasyonu
-- 📝 Markdown rapor oluşturma
-- 🔄 İş akışı yönetimi
-- 🎨 Renkli ve yapılandırılmış loglama
-- 🛡️ Hata yönetimi ve yeniden deneme mekanizması
+- **İş akışı motoru:** Sıralı, paralel, koşullu ve döngüsel düğümler; bağlam eşlemesi (`input_mapping` / `output_mapping`); kaynak ve zaman aşımı kontrolleri; hata durumunda ayrı handler görevi.
+- **LLM entegrasyonu:** Google Gemini (`google-generativeai`) ve OpenAI Python SDK; yapılandırma `~/.tr-agent/config.json` içinde.
+- **AIToolRegistry:** `TOOL_CONFIG` ile tanımlı eklenebilir araçlar; kayıtlı araçların açıklamaları modele prompt ile iletilir.
+- **Kalıcılık:** İş akışları `~/.tr-agent/workflows` altında JSON olarak saklanabilir.
+- Renkli konsol çıktısı, pytest ile test edilen workflow bileşenleri.
+
+## Bilinen sınırlar
+
+- `src/tr_agent.py` içindeki **`run_task`** şu an **TODO**: gerçek model çağrısı yerine **simüle sonuç** dönebilir. Tam görev yürütme için workflow executor ve örnek görev dosyaları ana kullanım yoludur.
+
+## Gereksinimler
+
+- Python 3.8+
+- Bağımlılıklar: `requirements.txt` (Gemini için `GEMINI_API_KEY`, OpenAI kullanımı için `openai` paketi ve API anahtarı gerekir.)
 
 ## Kurulum
 
-```bash
-# Sanal ortam oluştur
+```powershell
 python -m venv venv
-source venv/bin/activate  # Linux/Mac
-# veya
-.\venv\Scripts\activate  # Windows
-
-# Bağımlılıkları yükle
+.\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-## Kullanım
+Geliştirme için paket modunda çalıştırma:
 
-1. Gemini API anahtarını ayarlayın:
-```bash
-export GEMINI_API_KEY="your-api-key"  # Linux/Mac
-# veya
-set GEMINI_API_KEY="your-api-key"  # Windows
+```powershell
+pip install -e .
 ```
 
-2. Örnek metin işleme:
-```bash
-python examples/run_processor.py "your-api-key"
+## Yapılandırma
+
+`%USERPROFILE%\.tr-agent\config.json` örneği:
+
+```json
+{
+  "gemini": { "api_key": "YOUR_GEMINI_KEY" },
+  "openai": { "api_key": "YOUR_OPENAI_KEY" }
+}
 ```
 
-## Proje Yapısı
+## Kullanım (özet)
+
+```powershell
+# Örnek işlemci
+python examples/run_processor.py "YOUR_GEMINI_API_KEY"
+
+# CLI (kurulum sonrası)
+tr-agent --help
+```
+
+Araçları listelemek / eklemek ve iş akışı çalıştırmak için proje içi CLI komutlarına (`src/tr_agent.py` `main`) bakın.
+
+## Proje yapısı
 
 ```
 tr-agent/
-├── src/                    # Kaynak kodlar
-│   ├── ai/                # AI entegrasyonu
-│   ├── utils/             # Yardımcı araçlar
-│   └── workflow/          # İş akışı yönetimi
-├── tasks/                 # Görev tanımları
-├── examples/             # Örnek kullanımlar
-├── tests/               # Testler
-└── docs/               # Dokümantasyon
+├── src/
+│   ├── ai/              # Gemini client, görev yürütücü
+│   ├── ai_tools.py      # AIToolRegistry
+│   ├── task_chain.py    # TaskChain, WorkflowEngine
+│   ├── workflow_executor.py
+│   └── tr_agent.py      # Ana sınıf ve CLI
+├── tasks/               # Örnek görev dosyaları (AI_CONFIG, TASK_CONFIG)
+├── examples/
+├── tests/
+└── docs/
 ```
 
-## Görev Tanımları
+## Görev dosyası sözleşmesi
 
-Görevler `tasks/` dizininde tanımlanır ve şu yapıyı takip eder:
+Her görev modülü **`AI_CONFIG`** ve **`TASK_CONFIG`** export etmeli; çalıştırıcı async `execute(input_data: dict) -> dict` desenini kullanır.
 
-```python
-async def execute(input_data: dict) -> dict:
-    """Görevi çalıştır."""
-    try:
-        # Görev mantığı
-        return {
-            "success": True,
-            "output": {"result": "..."}
-        }
-    except Exception as e:
-        return {
-            "success": False,
-            "error": str(e)
-        }
-```
-
-## İş Akışı Tanımlama
-
-İş akışları şu şekilde tanımlanır:
+## İş akışı örneği
 
 ```python
+from task_chain import TaskChain, TaskNode, TaskType
+
 workflow = TaskChain(
     name="ornek-is-akisi",
     type=TaskType.SEQUENTIAL,
@@ -91,19 +95,16 @@ workflow = TaskChain(
 )
 ```
 
-## Katkıda Bulunma
+## Testler
 
-1. Bu depoyu fork edin
-2. Yeni bir branch oluşturun (`git checkout -b feature/amazing-feature`)
-3. Değişikliklerinizi commit edin (`git commit -m 'Add amazing feature'`)
-4. Branch'inizi push edin (`git push origin feature/amazing-feature`)
-5. Pull Request oluşturun
+```powershell
+pytest tests/
+```
 
 ## Lisans
 
-MIT License - Detaylar için [LICENSE](LICENSE) dosyasına bakın.
+MIT — ayrıntılar için [LICENSE](LICENSE).
 
 ## İletişim
 
-- Proje Sahibi - [@your-username](https://github.com/your-username)
-- Proje Linki: [https://github.com/your-username/tr-agent](https://github.com/your-username/tr-agent) 
+- GitHub: [@eemredemirci](https://github.com/eemredemirci)
