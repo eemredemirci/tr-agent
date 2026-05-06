@@ -108,3 +108,4 @@ MIT — ayrıntılar için [LICENSE](LICENSE).
 ## İletişim
 
 - GitHub: [@eemredemirci](https://github.com/eemredemirci)
+
